@@ -125,3 +125,31 @@ For a new branch without an upstream, use
 Switching accounts affects GitHub CLI for `github.com`, not just this
 repository. If needed, switch back afterward with
 `gh auth switch --hostname github.com --user <alternative-username>`.
+
+### Commit author name and email
+
+Commit identity is separate from the GitHub account used to push. For future
+commits, configure the identity once per clone:
+
+```sh
+git config --local user.name "Susan Chen"
+git config --local user.email "YOUR_PERSONAL_GITHUB_EMAIL"
+```
+
+Replace the email placeholder with an email verified on the personal GitHub
+account, or that account's private `noreply` email from **GitHub Settings →
+Emails**, so GitHub can attribute the commits to it. These settings apply only
+to this repository and do not change existing commits.
+
+To update the most recent commit **only if it has not been pushed**, set the
+identity above first, then run:
+
+```sh
+git commit --amend --reset-author --no-edit
+```
+
+This replaces the author and committer identities with the current configuration
+and resets the author date, while preserving the commit message. Any staged
+changes will also be included; inspect `git status` first.
+Changing older or already-pushed commits requires rewriting history; coordinate
+with collaborators before doing so on a shared branch.
