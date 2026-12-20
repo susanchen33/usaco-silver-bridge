@@ -3,5 +3,7 @@
 __pycache__/
 *.pyc
 build/
+*.bin
+.cph/
 work/*
 !work/.gitkeep
