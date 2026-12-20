@@ -1,0 +1,96 @@
+# USACO Silver: the intuition bridge
+
+For a returning Bronze graduate who learned most algorithms a while ago but
+is no longer fluent in recalling, applying, or implementing them.
+Target: **passing Silver**, not
+promotion to Gold or learning all of competitive programming in two weeks.
+
+This is a refresher, not a from-scratch course: rebuild forgotten fundamentals,
+then practice recognizing when they apply inside unfamiliar problems.
+
+The goal is to explain and implement a solution to an **unlabelled** problem.
+Knowing which template to paste does not count as mastery.
+
+## Start here
+
+Requires Python 3.9+ and a C++17 compiler; no packages or accounts needed for
+the local tools. Official practice submission may require a USACO account.
+
+```sh
+python3 trainer.py next
+python3 trainer.py show haybales
+# Open the official link. Work without hints for 20-30 minutes.
+python3 trainer.py hint haybales
+# Each repeat reveals exactly one additional hint, up to three.
+python3 trainer.py show haybales --explain  # Only after a serious attempt.
+```
+
+Follow [the 14-day plan](docs/plan.md). Before coding, fill in the
+[reasoning worksheet](docs/worksheet.md) in your own notes. Start with the
+three short [original drills](drills/README.md) if C++ or basic reasoning is rusty.
+Keep solutions in `work/`; `cpp/template.cpp` uses portable standard headers
+and standard input/output, including on macOS.
+
+```sh
+cp cpp/template.cpp work/haybales.cpp
+python3 trainer.py check work/haybales.cpp --input /path/to/input.txt --expected /path/to/output.txt
+python3 trainer.py log haybales --result solved --minutes 65 \
+  --cue "Many interval queries on fixed positions" \
+  --invariant "The two bounds enclose exactly the positions in the interval" \
+  --complexity "O(N log N + Q log N)" --mistake "Initially excluded the right endpoint"
+python3 trainer.py review
+python3 trainer.py status
+```
+
+`check` compares one local test (ignoring whitespace); it is **not** an official
+judge or a proof of full correctness. Use official practice tests/submissions
+when available, plus tiny adversarial cases and a brute-force oracle.
+For older problems, follow the statement's file I/O requirements when
+submitting; local checks expect stdin/stdout.
+
+## What makes this different
+
+- Twelve verified Silver practice links with original, staged reasoning:
+  observation -> representation -> invariant -> algorithm -> complexity.
+  `show` and `next` do not reveal technique tags.
+- Help is recorded: using a hint or explanation prevents that attempt from
+  counting as independent, even if logged as `solved`.
+- Spaced re-solves: help/failure schedules tomorrow; an independent solve
+  schedules +2 days, the second +3 days. Three independent solves on these
+  spaced dates mark a card mastered. Same-day repetitions cannot inflate it;
+  a solve after an assisted attempt that day remains assisted.
+- Two intact historical three-problem contests reserved for blind mocks.
+  No hints or topic labels are provided for mock problems.
+- Short derivations, counterexamples, proof prompts, and transfer questions,
+  rather than a library of ready-made contest solutions.
+
+```sh
+python3 trainer.py mock 1
+python3 trainer.py mock 2
+python3 -m unittest discover -s tests -v
+```
+
+Progress is local, ignored by Git, and stored in `.progress.json` next to the
+trainer. Run the trainer from any directory. An optional `--state PATH` before
+the subcommand selects a separate learner's progress.
+
+## Expectations and sources
+
+Budget approximately **2 focused hours/day**, with two separate 4-hour mock
+blocks. If you have less time, use the cut-down plan rather than rushing all
+topics. No plan guarantees passing Silver; difficulty and readiness vary.
+Older problems provide an accessible bridge, not a complete forecast of
+modern Silver. The mocks deliberately expose harder composition and modelling.
+
+Your January 8-10 target is user-supplied; the exact dates were not independently
+verified. Schedule by relative days and confirm the contest window, duration,
+eligibility, and rules at [USACO](https://usaco.org/).
+Never use this trainer, hints, AI assistance, or outside solutions during a live
+contest unless the official rules expressly permit them.
+
+Sources checked December 19, 2026:
+[official contest site](https://usaco.org/),
+[Silver topic guide](https://usaco.guide/silver), and each linked official
+problem page. Topic coverage is not exhaustive. Problem statements, official
+editorials, and test data remain on their source sites; they are not copied here.
+All local drills and coaching text are original.

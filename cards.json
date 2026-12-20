@@ -1,0 +1,192 @@
+{
+  "cards": [
+    {
+      "id": "haybales",
+      "title": "Counting Haybales",
+      "cpid": 666,
+      "hints": [
+        "Write the scan-every-position solution. Which work is repeated across queries, and does the original order matter?",
+        "After sorting, all positions inside a query form one consecutive slice. Identify the first included and first excluded indices.",
+        "Count with upper_bound(R) minus lower_bound(L). Explain why equal-to-R positions must be included."
+      ],
+      "explanation": "Model a query as L <= position <= R. The brute force costs O(NQ). Sorting once turns every query into a contiguous index interval; its boundaries are the first value >= L and the first value > R. Their index difference is exactly the count because all sorted values between them satisfy both inequalities. Total O(N log N + Q log N), O(N) storage. No dense array over the coordinate universe is needed.",
+      "trap": "An empty interval, an endpoint equal to an existing position, and a query outside all positions should work. Do not confuse a coordinate with an array index.",
+      "transfer": "If positions can be inserted between queries, why is sorting once insufficient? What if queries ask for a weighted sum rather than a count?",
+      "guide": "https://usaco.guide/silver/binary-search-sorted-array"
+    },
+    {
+      "id": "div7",
+      "title": "Subsequences Summing to Sevens",
+      "cpid": 595,
+      "hints": [
+        "Use a tiny array and enumerate every contiguous segment. Express a segment sum using two prefix sums.",
+        "When is P[right] - P[left] divisible by seven? How much information about each prefix do you actually need?",
+        "Equal prefix remainders define valid segments. Keep the earliest index for each remainder, including remainder zero at prefix index zero."
+      ],
+      "explanation": "With P[i] the sum of the first i elements, segment [l,r) is valid iff P[r] and P[l] have equal remainders modulo seven. For a fixed r, the earliest matching l maximizes r-l, so later occurrences must not replace the earliest one. The empty prefix supplies index zero. Process each prefix once, or accumulate remainders directly to avoid large sums. O(N) time, O(7) space.",
+      "trap": "Test a segment starting at the first element, no valid nonempty segment, zero-valued IDs, and an entire array whose sum is divisible by seven.",
+      "transfer": "If the question asks for the number of valid segments, what should replace the earliest index? If it asks for a target remainder t, which prior remainder is needed?",
+      "guide": "https://usaco.guide/silver/prefix-sums"
+    },
+    {
+      "id": "diamond",
+      "title": "Diamond Collector",
+      "cpid": 643,
+      "hints": [
+        "Ignore the second case first. After sorting, what makes a consecutive group legal? Why can a largest legal group be taken as a consecutive block?",
+        "For each possible left endpoint, find the longest legal group. Can the right endpoint ever need to move backwards?",
+        "Two best groups may overlap. Store the best group size starting anywhere in each suffix; combine a group [i,r) with the best group starting at or after r."
+      ],
+      "explanation": "Sort sizes. A group is legal when its largest minus smallest size is at most K. Two legal cases can be arranged as nonoverlapping sorted blocks: assign the smaller selected values to the lower block; exchanging interleaved values cannot increase either block's spread. For each i, advance r while a[r]-a[i] <= K and store len[i]=r-i. Let best[i]=max(len[i],best[i+1]). The answer is max_i len[i]+best[i+len[i]]. Taking the maximal first block cannot hurt: if it consumes some of the second block, those items still count in the first and the second's remainder remains legal. O(N log N) including sorting, O(N) space.",
+      "trap": "Summing the two largest window lengths can count the same diamond twice. Include duplicates, K=0, all diamonds fitting, and two separated clusters.",
+      "transfer": "What changes if there are three display cases? Why is a monotone window for max-minus-min different from a sum window containing negative numbers?",
+      "guide": "https://usaco.guide/silver/two-pointers"
+    },
+    {
+      "id": "convention",
+      "title": "Convention",
+      "cpid": 858,
+      "hints": [
+        "Guess a maximum allowed wait W. Can you decide whether all arrivals can be transported under that bound?",
+        "Sort arrivals. From the first unassigned arrival, fill one bus until either its capacity or its allowed time span would be exceeded.",
+        "Prove this longest-prefix checker uses the fewest buses, then prove feasible(W) implies feasible(W+1). Binary search the first feasible W in [0,last-first]."
+      ],
+      "explanation": "For a fixed wait bound, a legal bus holds at most C consecutive sorted arrivals whose span is at most W. Uncrossing an assignment lets us consider consecutive groups. Greedily take the longest legal prefix. Any legal first bus ends no later; move extra early arrivals from later buses into the greedy first bus without making those later buses invalid. Repeating this exchange proves minimum bus count. Increasing W preserves any valid assignment, so feasibility is monotone. The given total capacity guarantee makes last-first a feasible upper bound. O(N log N + N log(D+1)) time, where D is arrival span, O(N) space.",
+      "trap": "Respect both limits. A capacity of one, identical times, a full bus, and a span exactly equal to W exercise the boundaries.",
+      "transfer": "If each bus has a different capacity, why can this simple checker fail without further reasoning? Why does monotonicity alone not prove a greedy checker correct?",
+      "guide": "https://usaco.guide/silver/binary-search"
+    },
+    {
+      "id": "moocast",
+      "title": "Moocast",
+      "cpid": 668,
+      "hints": [
+        "One direct transmission does not capture relaying. Represent cows as states and legal direct transmissions as transitions.",
+        "The radius belongs to the transmitting cow, so edges can be one-way. Compare squared distance with squared radius.",
+        "Traverse from every possible source, resetting visited each time. Count the source itself and take the largest reachable count."
+      ],
+      "explanation": "Construct directed edge i->j iff squared distance <= p[i]^2. A valid relay sequence is exactly a directed path, so BFS or iterative DFS computes all recipients for one source. Visited prevents cycles and duplicate paths from double-counting; reset it per source. Building edges is O(N^2); all traversals cost O(N(N+E)), at worst O(N^3), acceptable for N<=200. Use long long for squared arithmetic. Space O(N+E).",
+      "trap": "Do not add the reverse edge automatically. Test a chain, a cycle, isolated cows, and transmission exactly at the radius boundary.",
+      "transfer": "What changes if the graph is undirected? If N becomes 100000, why is repeated traversal no longer a reasonable default?",
+      "guide": "https://usaco.guide/silver/graph-traversal"
+    },
+    {
+      "id": "countcross",
+      "title": "Why Did the Cow Cross the Road III",
+      "cpid": 716,
+      "hints": [
+        "Pretend crossing roads is forbidden. Which pairs can still visit each other? Roads block transitions between adjacent fields, not the fields themselves.",
+        "Flood-fill using only unblocked neighbour transitions. For each connected region, count cows rather than just cells.",
+        "If region populations are c_i, subtract sum c_i*(c_i-1)/2 from K*(K-1)/2. Record each blocked road in both directions."
+      ],
+      "explanation": "Without road crossings, reachability partitions fields into connected components. Cows in the same component can meet without a crossing; cows in distinct components cannot, by the definition of connected components. Label components once, count cows in each, and subtract within-component unordered pairs from all unordered pairs. With constant-time blocked-edge lookup, O(N^2+R+K) time and O(N^2+R) memory. Use a visited grid and explicit four-direction bounds.",
+      "trap": "A road is not an obstacle cell. Blocking only one direction invents one-way roads. A region containing many cells but no cows contributes no pairs.",
+      "transfer": "Why would this component count cease to answer the question if the objective became the minimum number of roads crossed?",
+      "guide": "https://usaco.guide/silver/flood-fill"
+    },
+    {
+      "id": "cowdance",
+      "title": "Cow Dance Show",
+      "cpid": 690,
+      "hints": [
+        "Fix the stage size K. Simulate the required appearance order. What information determines when the next cow can start?",
+        "Maintain current finish times in a min-heap. The next cow starts at the earliest finish time; replace that finish by start+duration.",
+        "The show's finish is the maximum scheduled finish, not the heap minimum. Feasibility is monotone in K, so search the first K finishing by the deadline."
+      ],
+      "explanation": "For a fixed stage size, a min-heap stores one finish time per occupied slot. Insert the first K durations, then repeatedly replace the earliest finish with that time plus the next duration. Track the largest resulting finish. This exactly follows the prescribed event rule without advancing time tick by tick. For the fixed ordered list, giving more slots cannot delay its scheduled starts; this justifies monotone feasibility. Binary search K in [1,N], with N feasible by the problem guarantee. O(N log N log N) upper-bound time over all checks, O(N) memory.",
+      "trap": "Do not reorder durations or return the minimum remaining finish time. Use long long for accumulated finishes and handle K=N.",
+      "transfer": "If jobs may be reordered to minimize finishing time, why does this exact simulation no longer solve the optimization problem?",
+      "guide": "https://usaco.guide/silver/priority-queues"
+    },
+    {
+      "id": "rental",
+      "title": "Rental Service",
+      "cpid": 787,
+      "hints": [
+        "Fix the number k of cows that are milked. Which k cows should those be? Rental offers do not depend on a cow's milk output.",
+        "Sort production descending, stores by price descending, and rents descending. Precompute milk revenue for every production prefix and rent revenue for every offer prefix.",
+        "Try every k from zero to N: milk[k] plus rent[min(N-k,R)]. Consume store capacities incrementally when building milk revenue, not from scratch for each k."
+      ],
+      "explanation": "For a fixed k, exchanging a lower-producing milked cow with a higher-producing rented cow preserves rental options and cannot reduce sale revenue. Thus milk the k largest producers. Sell their milk to highest-price stores first; exchanging a gallon sold cheaply with available higher-price capacity cannot hurt. Build revenue for all production prefixes in one pass across sorted store capacities. Rent the remaining cows using the highest available offers. Enumerating k combines both optimal subproblems without making local cow-by-cow choices. O(N log N+M log M+R log R) time, O(N+M+R) space. Revenue requires 64-bit arithmetic.",
+      "trap": "Compare k=0 and k=N, too few rental offers, exhausted store capacity, and leftover milk that has no buyer. Do not expand gallons individually.",
+      "transfer": "Which exchange fails if each renter pays a different price depending on the specific cow? Why is a local rent-versus-milk comparison unsafe?",
+      "guide": "https://usaco.guide/silver/greedy-sorting"
+    },
+    {
+      "id": "mootube",
+      "title": "MooTube",
+      "cpid": 788,
+      "hints": [
+        "For one query threshold K, what must be true of every edge on a recommended video's unique path?",
+        "Ignore edges below K. A recommended video is precisely a different vertex reachable from the query source in the remaining graph.",
+        "Run BFS/DFS per query, only crossing edges of weight at least K. The Silver constraints permit this; subtract the source from the visited count."
+      ],
+      "explanation": "A path's minimum edge weight is at least K iff every edge on it is at least K. Filtering edges therefore converts a path aggregate into reachability. Because the original graph is a tree, there is one path between two vertices and no alternative-path ambiguity. Traverse from the query source in the filtered graph and count visited-1. For the Silver version with N,Q<=5000, O(Q(N+E))=O(QN) time and O(N+E) memory is sufficient. Do not accidentally study the larger Gold version of this title.",
+      "trap": "Use >=, not >. The source is not a recommendation. Reset visited per query and test a threshold equal to an edge weight.",
+      "transfer": "What if relevance were the sum of path weights? Why would threshold-filtered reachability no longer characterize the answer?",
+      "guide": "https://usaco.guide/silver/intro-tree"
+    },
+    {
+      "id": "pairup",
+      "title": "Paired Up",
+      "cpid": 738,
+      "hints": [
+        "Expand a tiny example only. The real multiplicities are too large to expand. Which partner best controls the largest remaining value's pair sum?",
+        "Pair the smallest remaining value with the largest. Prove an exchange on two pairs before trusting this greedy rule.",
+        "Sort value/count groups and consume min(left_count,right_count) pairs at once. If only one group remains, its pair sum is twice its value."
+      ],
+      "explanation": "Let a be the smallest remaining value and d the largest. If an optimum instead pairs a with x and d with y, replacing those pairs by (a,d) and (x,y) cannot increase the maximum: a+d<=y+d and x+y<=d+y, since a<=y and x<=d. Thus an optimum can include the extreme pair; repeat. Sort grouped values and use two pointers, consuming counts without expanding cows. When pointers coincide, the remaining even count pairs internally. O(N log N) time for N groups, O(N) storage; maintain the maximum pair sum.",
+      "trap": "Counts are multiplicities, not values to sort by. Do not double-decrement a single remaining group or expand up to a billion cows.",
+      "transfer": "Does the exchange prove the same pairing maximizes the minimum pair sum? Write a separate proof rather than assuming the objective change is harmless.",
+      "guide": "https://usaco.guide/silver/greedy-sorting"
+    },
+    {
+      "id": "mountains",
+      "title": "Mountain View",
+      "cpid": 896,
+      "hints": [
+        "Use the 45-degree slopes to describe each mountain by its base endpoints x-y and x+y. Express full containment using those endpoints.",
+        "A mountain is hidden if its interval is contained in another. Sort left endpoints ascending; for a tie, process the larger right endpoint first.",
+        "Sweep while retaining the greatest right endpoint seen. A new interval is visible precisely when its right endpoint exceeds that maximum."
+      ],
+      "explanation": "With the shared slopes, a mountain contains another exactly when its base interval contains the other's interval. After sorting by left ascending and right descending, every possible earlier container already has a left endpoint no larger. The maximum prior right endpoint supplies the only remaining containment test. A right endpoint greater than this maximum adds a visible mountain; otherwise a prior mountain covers it. O(N log N) time, O(N) space. Read the official distinct-peak assumption; the tie ordering still matters for equal left endpoints.",
+      "trap": "Height alone does not imply coverage. Sorting equal left endpoints by right ascending may count an interval before encountering its container.",
+      "transfer": "Why does this endpoint reduction fail if different mountains have different slopes? Which property made an interval capture the entire shape?",
+      "guide": "https://usaco.guide/silver/sorting-custom"
+    },
+    {
+      "id": "closing",
+      "title": "Closing the Farm",
+      "cpid": 644,
+      "hints": [
+        "Match the exact output states in the statement. For the current open barns, what would a direct connectivity test do?",
+        "Keep an open flag for each barn. Choose any still-open source and traverse only edges whose endpoints remain open.",
+        "Compare reached count with open-barn count for each required state. With N,M<=3000, repeating this O(N+M) test is acceptable; no advanced deletion structure is necessary."
+      ],
+      "explanation": "The active graph is the subgraph induced by open barns. It is connected iff a traversal from one open barn reaches all open barns. For each required output state, find an open source, traverse while ignoring closed barns, and compare counts. The original Silver constraints allow O(N(N+M)) total time and O(N+M) memory. Follow the statement's sequence: report the initial state and the states after the first N-1 closures; there is no need to report an empty graph. A reverse-time disjoint-set solution is an extension, not required here.",
+      "trap": "A traversal must not pass through a closed barn. A single remaining open barn is connected. Avoid shifting all outputs by closing before the first report.",
+      "transfer": "If N and M grow to 200000, why is the direct method too slow? How does reversing the closure sequence turn deletion into addition?",
+      "guide": "https://usaco.guide/silver/graph-traversal"
+    }
+  ],
+  "mocks": [
+    {
+      "id": 1,
+      "title": "2020 December Silver",
+      "problems": [
+        {"title": "Cowntagion", "cpid": 1062},
+        {"title": "Rectangular Pasture", "cpid": 1063},
+        {"title": "Stuck in a Rut", "cpid": 1064}
+      ]
+    },
+    {
+      "id": 2,
+      "title": "2021 January Silver",
+      "problems": [
+        {"title": "Dance Mooves", "cpid": 1086},
+        {"title": "No Time to Paint", "cpid": 1087},
+        {"title": "Spaced Out", "cpid": 1088}
+      ]
+    }
+  ]
+}
