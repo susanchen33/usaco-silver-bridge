@@ -22,3 +22,55 @@ Started Day 1 with only recursive backtraking and extend to Day 2 for optimizati
 - Binary search recall gap: hesitated between low < high and low <= high. My current first-feasible search keeps the answer inside the inclusive interval [low, high], with high feasible. A feasible mid remains a candidate, so high = mid; an infeasible mid is excluded, so low = mid + 1. Use low < high: when low == high, that single candidate is the answer. Using low <= high with these same updates would loop forever at a feasible singleton because high = mid changes nothing. A low <= high version is also valid, but needs different updates, such as high = mid - 1 with the feasible answer saved separately; do not mix the two patterns.
 - Testing: work/drill_B.cpp passed 33 exhaustive tiny-assignment comparisons and 8 regression/boundary/large cases, including maximum N. Compiled with strict warnings; all large cases completed within the 3-second test timeout.
 - Next: reimplement the feasibility checker and first-feasible binary search without notes. Check a zero answer, low == high initially, two remaining candidates, exactly B batches, and a capacity boundary.
+
+## Follow-up practice: recursive backtracking and exhaustive search
+
+My initial recursive backtracking approach to drill B was a reasonable
+brute-force starting point, even though it was too slow for the full constraints.
+Recursive backtracking explores a choice, returns, and tries another choice;
+recursion alone does not imply backtracking. I want to practice defining
+state, choices, transitions, and stopping conditions before coding.
+
+Practice these past USACO problems in order, in separate focused blocks:
+
+- [ ] [Back and Forth - December 2018 Bronze](https://usaco.org/index.php?page=viewproblem2&cpid=857):
+  practice a short sequence of choices, changing state, and counting distinct
+  outcomes. This is the closest match to the recursion practice I want.
+- [ ] [Livestock Lineup - December 2019 Bronze](https://usaco.org/index.php?page=viewproblem2&cpid=965):
+  practice building an ordering one choice at a time, avoiding reuse, and
+  checking constraints. Use recursive enumeration for this exercise, even
+  though other approaches are possible.
+- [ ] [Bovine Genomics - US Open 2017 Silver](https://usaco.org/index.php?page=viewproblem2&cpid=739):
+  practice enumerating combinations without duplicates. Three nested loops
+  suffice; use this to distinguish exhaustive search from problems that
+  benefit from recursion rather than forcing recursion everywhere.
+
+Before coding each problem, answer:
+
+1. What information completely describes the current situation?
+2. What choices are legal next?
+3. What changes after a choice, and what must be restored before trying another?
+4. When is an outcome complete, and can different choice sequences produce
+   the same outcome?
+
+For a recursive solution, write: "Every recursive call represents ___;
+choosing ___ creates a smaller remaining task because ___." Explain why the
+initial call is valid and why each transition preserves that meaning.
+Arguments passed by value have their own copies; explicitly undo changes
+when mutating shared state.
+
+Start Back and Forth with a 30-45-minute block. Draw a miniature version with
+two buckets per barn and trace two branches before handling the full input.
+Try defining the state and transitions before reading an editorial. Record
+help used, actual test results, and any failing assumptions after each attempt.
+These are planned exercises, not completed solves.
+
+## Back and Forth: branch state and pass-by-value
+
+- **Mistake:** Used `milk_b1 -= bkt` or `milk_b1 += bkt` inside the choice loop before calling the recursive function. This changes the current call's milk amount, so later bucket choices start from an already-modified state. Each iteration represents an alternative choice, not another consecutive transfer.
+- **Pass-by-value does not restore the caller:** The recursive call receives a copy of the value passed to it. It cannot change the caller's milk variable, and returning does not undo changes made by the caller before the call.
+- **Subtraction versus assignment:** `milk_b1 - bkt` computes a new value without changing `milk_b1`. `milk_b1 -= bkt` changes `milk_b1`, even if written directly inside the recursive call's argument list. Nothing automatically knows how to undo an expression.
+- **Tiny trace:** With milk 1000 and alternative buckets 1 and 2, passing `milk_b1 - bkt` sends 999 to the first branch and 998 to the second; the caller stays at 1000. Repeatedly doing `milk_b1 -= bkt` instead sends 999 and then 997.
+- **Why the vectors worked:** `auto next_b1 = bkt_b1;` and `auto next_b2 = bkt_b2;` create fresh copies inside each loop iteration. Erasing and appending modify only those copies, leaving the current call's vectors unchanged for the next choice. Milk needs the same independence.
+- **Fix:** Pass `milk_b1 - bkt` when moving a bucket out of barn 1, and `milk_b1 + bkt` when moving one back. Alternatively, create a fresh `next_milk` inside each iteration and modify it. If modifying `milk_b1` itself, explicitly undo the change after the recursive call and before trying the next choice.
+- **Help used:** AI explained the difference between computing an argument and modifying the caller's state. No corrected-code test results were recorded in this discussion.
