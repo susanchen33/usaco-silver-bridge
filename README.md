@@ -94,3 +94,34 @@ Sources checked December 19, 2026:
 problem page. Topic coverage is not exhaustive. Problem statements, official
 editorials, and test data remain on their source sites; they are not copied here.
 All local drills and coaching text are original.
+
+## Pushing from a personal GitHub account
+
+Run these commands from this repository. If the personal account is not yet
+saved in GitHub CLI, authenticate once with
+`gh auth login --hostname github.com --git-protocol https --web`, signing in
+as `susanchen33` in the browser.
+
+**One-time setup per clone:** use GitHub CLI credentials for this repository.
+The empty entry clears inherited GitHub credential helpers; the second entry
+adds GitHub CLI. Both settings are stored locally in `.git/config`.
+Do not repeat this setup before every push; `--add` appends another entry.
+
+```sh
+git config --local credential.https://github.com.helper ""
+git config --local --add credential.https://github.com.helper '!gh auth git-credential'
+```
+
+**Before pushing:** ensure the personal account is active. The local helper
+does not pin an account; it uses GitHub CLI's active account for `github.com`.
+
+```sh
+gh auth switch --hostname github.com --user susanchen33
+git push
+```
+
+For a new branch without an upstream, use
+`git push --set-upstream origin BRANCH_NAME` instead, replacing `BRANCH_NAME`.
+Switching accounts affects GitHub CLI for `github.com`, not just this
+repository. If needed, switch back afterward with
+`gh auth switch --hostname github.com --user <alternative-username>`.
