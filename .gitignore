@@ -4,6 +4,7 @@ __pycache__/
 *.pyc
 build/
 *.bin
+*.dSYM/
 .cph/
 work/*
 !work/.gitkeep
