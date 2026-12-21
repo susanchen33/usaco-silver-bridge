@@ -1,17 +1,15 @@
 #include <algorithm>
 #include <cstdio>
 #include <iostream>
-#include <queue>
-#include <string>
-#include <utility>
 #include <vector>
 #include <set>
+#include <map>
 
 using namespace std;
 
 set<int> results;
 
-void dayn (int i, vector<int> bkt_b1, vector<int> bkt_b2, int milk_b1, bool remove_b1){
+void dayn (int i, map<int, int> bkt_b1, map<int, int> bkt_b2, int milk_b1, bool remove_b1){
     // base case: i == 4
     if (i==4){
         results.insert(milk_b1);
@@ -19,23 +17,37 @@ void dayn (int i, vector<int> bkt_b1, vector<int> bkt_b2, int milk_b1, bool remo
     }
 
     if (remove_b1){
-        for(int k=0; k<bkt_b1.size(); k++){
-            int bkt = bkt_b1[k];
+        for(auto x : bkt_b1){
+            int bkt = x.first;
             auto next_b1 = bkt_b1;
             auto next_b2 = bkt_b2;
-            next_b1.erase(next_b1.begin() + k);
-            next_b2.push_back(bkt);
+            next_b1[bkt]--;
+            if(next_b1[bkt]==0){
+                next_b1.erase(bkt);
+            }
+            if(next_b2.find(bkt)==next_b2.end()){
+                next_b2[bkt]=1;
+            }else{
+                next_b2[bkt]++;
+            }
 
             dayn(i+1, next_b1, next_b2, milk_b1-bkt, false);
         }
 
     }else{
-        for (int k=0; k<bkt_b2.size(); k++) {
-            int bkt = bkt_b2[k];
+        for (auto x : bkt_b2) {
+            int bkt = x.first;
             auto next_b1 = bkt_b1;
             auto next_b2 = bkt_b2;
-            next_b2.erase(next_b2.begin() + k);
-            next_b1.push_back(bkt);
+            next_b2[bkt]--;
+            if(next_b2[bkt]==0){
+                next_b2.erase(bkt);
+            }
+            if(next_b1.find(bkt)==next_b1.end()){
+                next_b1[bkt]=1;
+            }else{
+                next_b1[bkt]++;
+            }
             dayn(i+1, next_b1, next_b2, milk_b1+bkt, true);
         }
 
@@ -50,17 +62,25 @@ int main() {
     ios::sync_with_stdio(false);
     cin.tie(nullptr);
 
-    vector<int> bkt_b1, bkt_b2;
+    map<int, int> bkt_b1, bkt_b2;
 
     for(int i=0; i<10; i++){
         int bkt;
         cin >> bkt;
-        bkt_b1.push_back(bkt);
+        if(bkt_b1.find(bkt)==bkt_b1.end()){
+            bkt_b1[bkt] = 1;
+        }else{
+            bkt_b1[bkt]++;
+        }
     }
     for(int i=0; i<10; i++){
         int bkt;
         cin >> bkt;
-        bkt_b2.push_back(bkt);
+        if(bkt_b2.find(bkt)==bkt_b2.end()){
+            bkt_b2[bkt] = 1;
+        }else{
+            bkt_b2[bkt]++;
+        }
     }
     dayn(0, bkt_b1, bkt_b2, 1000, true);
     cout << results.size() << endl;
