@@ -74,3 +74,43 @@ These are planned exercises, not completed solves.
 - **Why the vectors worked:** `auto next_b1 = bkt_b1;` and `auto next_b2 = bkt_b2;` create fresh copies inside each loop iteration. Erasing and appending modify only those copies, leaving the current call's vectors unchanged for the next choice. Milk needs the same independence.
 - **Fix:** Pass `milk_b1 - bkt` when moving a bucket out of barn 1, and `milk_b1 + bkt` when moving one back. Alternatively, create a fresh `next_milk` inside each iteration and modify it. If modifying `milk_b1` itself, explicitly undo the change after the recursive call and before trying the next choice.
 - **Help used:** AI explained the difference between computing an argument and modifying the caller's state. No corrected-code test results were recorded in this discussion.
+
+## Livestock Lineup: ordered search and recursive return values
+
+- **Search state:** Each call represents a partial lineup and the remaining unused cows. Choosing one remaining cow fills the next position and leaves one fewer position to fill. Trying every remaining cow in every call enumerates all `8! = 40,320` complete permutations; checking the constraints selects the valid ones.
+- **Ordering:** Start the remaining cows in alphabetical order and try them in that order at every position. Erasing a chosen cow from a copy preserves the order of the others. Depth-first search then visits complete lineups in lexicographic order, so the first valid lineup is the smallest. This is ordered exhaustive search, not greedy selection: an unsuccessful choice must still be abandoned so the next choice can be tried.
+- **Collecting versus stopping:** My current approach appends every valid lineup to a global `vector<vector<string>>` and outputs the first. That is correct with ordered traversal, but stores and searches more than necessary. Assigning `results = ans` to a single result vector instead would overwrite earlier answers unless the search stops after the first success.
+- **Global output with `void`:** A recursive function returning nothing can legitimately communicate through a global result container. `void` means no return value, not no effect. An output parameter passed by reference is another option that makes the output dependency explicit. Neither approach automatically stops the search.
+- **Return only exits one call:** Returning from a successful leaf resumes its parent immediately after the recursive call. To stop the whole search, every ancestor must detect success and return without trying more choices. With a global result vector, check whether it is nonempty after each recursive call and return if so.
+- **Choosing a return type:** Use `void` when the work is recording, printing, or accumulating results through side effects. Return `bool` when the caller needs to know whether a solution was found; the actual lineup can be saved through an output reference. Return a path when the caller needs the solution itself. Counting solutions naturally returns a count. Choose according to what each caller needs from its child.
+- **Returning the valid path:** For this problem, a `vector<string>` return value can hold the first valid complete lineup, with an empty vector explicitly meaning that this branch has no solution. This convention is unambiguous because every valid answer has eight cows; for a problem where an empty path could be valid, use a separate success flag or `std::optional` instead.
+
+An alternative to my global result container (not a change to my solution file):
+
+```cpp
+vector<string> find_first(vector<string> cows, vector<string> ans) {
+    if (cows.empty()) {
+        if (valid(ans)) return ans;
+        return {};
+    }
+
+    for (int i = 0; i < cows.size(); i++) {
+        auto next_cows = cows;
+        next_cows.erase(next_cows.begin() + i);
+        auto next_ans = ans;
+        next_ans.push_back(cows[i]);
+
+        auto result = find_first(next_cows, next_ans);
+        if (!result.empty()) return result;
+    }
+    return {};
+}
+```
+
+Sort the initial cows and call `auto answer = find_first(cows, {});`. An empty
+child result means try the next cow; a nonempty result is returned immediately
+through every ancestor to the initial caller. The search stops because each
+caller explicitly propagates success, not because recursion automatically
+stops when a leaf returns.
+
+- **Help used and testing:** AI explained lexicographic traversal, overwriting versus collecting results, adjacency validation by position difference, and success propagation. I reported the collect-all-then-select-first approach solved the problem; no specific judge or local test results were recorded here. The return-value alternative above is explanatory and has not been tested as my solution.
