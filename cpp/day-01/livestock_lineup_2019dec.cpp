@@ -10,25 +10,25 @@ using namespace std;
 
 vector<pair<string, string>> constrs;
 
-bool valid(vector<string> lineups){
-    for(int c=0; c<lineups.size(); c++){
-        for(auto x : constrs){
-            if(lineups[c]==x.first || lineups[c]==x.second){
-                string adj_cow = x.first;
-                if(lineups[c]==x.first){ adj_cow = x.second; }
-                if(((c==0) && (lineups[c+1] != adj_cow)) || ((c==7) && (lineups[c-1] != adj_cow)) || ((c>0 && c<7 && (lineups[c-1] != adj_cow && lineups[c+1] != adj_cow)))){
-                    return false;
-                }
-            }
+bool valid(const vector<string>& lineup) {
+    for (const auto& constraint : constrs) {
+        auto a = find(lineup.begin(), lineup.end(), constraint.first);
+        auto b = find(lineup.begin(), lineup.end(), constraint.second);
+
+        auto gap = a - b;
+        if (gap != 1 && gap != -1) {
+            return false;
         }
     }
     return true;
 }
 
-vector<vector<string>> results;
+vector<string> results;
 void find_lineups(vector<string> cows, vector<string> ans){
+    if(!results.empty()) { return; }
+
     if(ans.size()==8 && valid(ans)){
-        results.push_back(ans);
+        results = ans;
         return;
     }
 
@@ -44,8 +44,8 @@ void find_lineups(vector<string> cows, vector<string> ans){
 }
 
 int main() {
-    freopen("lineup.in", "r", stdin);
-    freopen("lineup.out", "w", stdout);
+    // freopen("lineup.in", "r", stdin);
+    // freopen("lineup.out", "w", stdout);
 
     ios::sync_with_stdio(false);
     cin.tie(nullptr);
@@ -62,7 +62,7 @@ int main() {
 
     vector<string> cows = {"Beatrice", "Belinda", "Bella", "Bessie", "Betsy", "Blue", "Buttercup", "Sue"};
     find_lineups(cows, {});
-    for(auto x : results[0]){
+    for(auto x : results){
         cout << x << endl;
     }
 
