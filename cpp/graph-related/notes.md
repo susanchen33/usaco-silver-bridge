@@ -1,0 +1,252 @@
+# Graph problems: paper before code
+
+## When is the paper solution ready?
+
+Start coding when you are translating decisions, not still inventing the
+algorithm. You do not need to write C++ on paper.
+
+Before coding, answer:
+
+1. **What information do I need?** Identify the graph representation and the
+   state to track.
+2. **What does each operation accomplish?** Give DFS/BFS a clear contract.
+3. **What are the exact steps?** Write plain-language pseudocode, including how
+   searches start and when they stop.
+4. **Why does it work?** Explain correctness and, if required, optimality.
+5. **Will it fit the constraints?** Check time, memory, edge cases, and recursion
+   depth.
+
+Then hand-trace a small example, tracking the actual state the code will use.
+Include a cycle or an isolated node when relevant.
+
+**Stopping rule:** if you can trace the algorithm without saying "somehow" and
+explain why it works, start coding. Syntax, variable names, and routine I/O can
+wait.
+
+## Example: CSES Building Roads
+
+Problem: https://cses.fi/problemset/task/1666
+
+### Initial insight
+
+Choose one representative city from each connected component. If there are
+`k` components, connect consecutive representatives using `k - 1` roads.
+
+The bridge from the insight to an algorithm is:
+
+> How do I discover the components? DFS marks one whole component. An outer
+> scan finds every component.
+
+### Draw and trace
+
+```text
+1 -- 2 -- 3     4 -- 5     6
+```
+
+Use an undirected adjacency list, a `visited` array, and a `representatives`
+list.
+
+**DFS contract:** starting from an unvisited city, mark every city reachable
+from it as visited.
+
+| City being scanned | Already visited? | Action |
+|---|---|---|
+| 1 | No | Save representative 1; DFS marks 1, 2, 3 |
+| 2, 3 | Yes | Skip |
+| 4 | No | Save representative 4; DFS marks 4, 5 |
+| 5 | Yes | Skip |
+| 6 | No | Save representative 6; DFS marks 6 |
+
+Representatives: `[1, 4, 6]`. Add roads `1--4` and `4--6`.
+
+### Plain-language algorithm
+
+```text
+Build an adjacency list, storing each road in both directions.
+Initially, all cities are unvisited.
+
+For each city:
+    If it is unvisited:
+        Save it as a representative.
+        Run DFS from it.
+
+Print the number of representatives minus one.
+Print a road between each pair of consecutive representatives.
+```
+
+### Why it works
+
+- Each DFS visits exactly the component containing its starting city.
+- The outer scan starts a search only for an undiscovered component, so it
+  saves exactly one representative per component.
+- Connecting the representatives in a chain makes all components connected.
+- A new road reduces the component count by at most one. Reaching one component
+  from `k` requires at least `k - 1` roads; the chain achieves this minimum.
+
+### Constraints and edge cases
+
+- Time: `O(n + m)`; additional space: `O(n + m)`, including the adjacency list.
+- Already connected: one representative, zero new roads.
+- No roads: every city is a representative, so add `n - 1` roads.
+- One city: zero new roads.
+- Up to 100,000 cities: a long chain can overflow the C++ call stack with
+  recursive DFS. An explicit-stack DFS avoids that risk.
+
+### Deriving the time complexity
+
+My initial confusion: the outer scan is O(n), and DFS can touch O(n) cities,
+so why is the total not O(n^2)? With neighbor loops inside DFS, why is it
+not O(nm)?
+
+**Count the total work actually performed, not the nesting alone.** Permanent
+visited marks prevent a full traversal from repeating for each outer city.
+
+```cpp
+for (int u = 1; u <= n; u++) {
+    if (!visited[u]) {
+        dfs(u);
+    }
+}
+```
+
+- **Outer scan:** checks all n cities once, for O(n) work. An already-visited
+  city is skipped in O(1).
+- **City visits:** each city is entered by DFS exactly once across all
+  searches, for O(n) work apart from its neighbor loop.
+- **Neighbor checks:** a call for city u scans only `adj[u]`, not every road.
+  Even a neighbor that is already visited costs a check, but each city's
+  adjacency list is scanned only once. The total is
+  `adj[1].size() + ... + adj[n].size() = 2m` for an undirected graph, since
+  each road is stored at both endpoints.
+
+For roads `1--2`, `2--3`, and `2--4`, the neighbor-loop lengths are 1, 3, 1,
+and 1. Together they perform 6 checks, equal to twice the 3 roads, not n times
+all the roads.
+
+Thus the scan and traversal together cost `O(n + n + 2m) = O(n + m)`.
+Building the adjacency list also takes O(n + m), and outputting at most n - 1
+new roads takes O(n), so the whole algorithm remains O(n + m).
+
+Another way to see it: a DFS started by the outer scan explores one entire
+unvisited component, not just the starting city's direct neighbors. If the
+components have sizes `(n1, m1), (n2, m2), ...`, their traversal costs add:
+
+```text
+O(n1 + m1) + O(n2 + m2) + ... = O(n + m)
+```
+
+The components do not overlap. If the graph is connected, only the first
+outer iteration launches DFS; the rest skip. If every city is isolated,
+there are n DFS launches, but each does only constant work.
+
+**Takeaway:** multiply nested-loop costs when the inner work really repeats
+for every outer iteration. Here, add the sizes of the distinct components
+and adjacency lists actually explored. Scanning the entire road list once
+per city would instead cost O(nm); revisiting nodes without permanent marks
+would lose this once-per-city traversal guarantee.
+
+### C++ warning: signed indices and unsigned sizes
+
+The compiler warned about comparing different signedness in this loop:
+
+```cpp
+for (int i = 0; i < reprs.size() - 1; ++i) {
+    // Connect reprs[i] and reprs[i + 1].
+}
+```
+
+`int` is signed and can represent negative values. A vector's `.size()`
+returns its unsigned `size_type` (for `vector<int>`, `std::size_t`).
+Comparing these types triggers `-Wsign-compare`; this is a warning, not
+by itself a compilation error.
+
+There is also a separate risk: if the vector is empty, the unsigned
+expression `reprs.size() - 1` wraps to a huge positive value rather than -1.
+Building Roads has at least one representative for valid input, but avoiding
+this subtraction makes the loop safe for empty vectors too.
+
+Use the size-compatible index type and start at the second element:
+
+```cpp
+for (std::size_t i = 1; i < reprs.size(); ++i) {
+    cout << reprs[i - 1] << ' ' << reprs[i] << '\n';
+}
+```
+
+This prints consecutive representative pairs. With zero or one element,
+the loop does not execute. Include `<cstddef>` when using `std::size_t`
+explicitly.
+
+**Takeaway:** match index types to container sizes, and avoid subtracting
+from an unsigned size when the container might be empty.
+
+## DFS traversal versus backtracking
+
+"Depth-first" describes the exploration order, not how many solutions are found.
+
+| Goal | Visited state and stopping behavior |
+|---|---|
+| Find one path | Stop and return success when a valid path is found. |
+| Visit every reachable node | Keep nodes permanently visited; explore all reachable unvisited neighbors. |
+| Enumerate all simple paths | Track nodes on the current path; undo those path-specific marks when returning so other paths can use them. |
+
+Building Roads uses **traversal**, not all-path enumeration. Do not reset
+`visited` when returning: later searches must skip components already explored.
+
+Recursive DFS still returns to earlier calls and tries other neighbors, but
+returning does not mean you must undo visited state.
+
+### Why marking a node does not prevent returning
+
+My confusion: with edges `1--2`, `2--3`, and `2--4`, if DFS marks 1, 2, and 3,
+how can it return from 3 to the already-visited 2 and then reach 4?
+
+**A function return is not another traversal into a node.** `visited` controls
+whether to make a new recursive call. It does not prevent resuming a call
+that is already on the call stack.
+
+```cpp
+void dfs(int u) {
+    visited[u] = true;
+    for (int v : adj[u]) {
+        if (!visited[v]) {
+            dfs(v);
+        }
+    }
+}
+```
+
+Assuming neighbors are explored in the order shown:
+
+```text
+dfs(1): mark 1; call dfs(2), pausing dfs(1).
+    dfs(2): mark 2; skip visited neighbor 1; call dfs(3).
+        dfs(3): mark 3; skip visited neighbor 2; finish.
+    Resume the existing dfs(2) call after dfs(3) returns.
+    Continue its neighbor loop; 4 is unvisited, so call dfs(4).
+        dfs(4): mark 4; skip visited neighbor 2; finish.
+    dfs(2) finishes.
+dfs(1) resumes and finishes.
+```
+
+There is no new `dfs(2)` call when returning from 3. The original `dfs(2)`
+remembers its place in its neighbor loop and continues with the next neighbor.
+
+### When to mark and when to undo
+
+- **Connected-component traversal:** mark a node when entering DFS, before
+  exploring its neighbors. This prevents cycles and duplicate exploration.
+  Leave it marked after returning: it means "already discovered," and the
+  outer component scan must also remember that fact.
+- **Backtracking over candidate paths:** a mark can instead mean "used in the
+  current candidate." Undo that mark after exploring the choice so a different
+  candidate can use the node. For example, a cow used in one lineup branch
+  must be available in another branch.
+- **Copied candidate state:** if each branch receives fresh copies of the
+  remaining choices and partial answer, there may be no shared state to undo.
+  This still explores alternatives through backtracking.
+
+**Takeaway:** both traversal and backtracking return to earlier calls.
+Backtracking restores candidate-specific state when necessary; Building Roads
+keeps discovery state permanently. Decide what a mark means before deciding
+whether to reset it.
