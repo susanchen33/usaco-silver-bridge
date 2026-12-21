@@ -9,8 +9,8 @@
 using namespace std;
 
 int main() {
-    // freopen("diamond.in", "r", stdin);
-    // freopen("diamond.out", "w", stdout);
+    freopen("diamond.in", "r", stdin);
+    freopen("diamond.out", "w", stdout);
 
     ios::sync_with_stdio(false);
     cin.tie(nullptr);
@@ -28,18 +28,17 @@ int main() {
     sort(diamonds.begin(), diamonds.end());
 
     // locate f(i) - the longest seq from i back; l(j) - the longest seq from j forward
-    vector<int> f(n), l(n);
+    vector<int> f(n), l(n), bestprefix(n, 0);
     for (int i=0; i<n; ++i){
         long long item = diamonds[i];
         f[i] = i - (lower_bound(diamonds.begin(), diamonds.end(), item - k)-diamonds.begin()) + 1;
+        if (i==0) { bestprefix[i] = f[i]; } else { bestprefix[i] = max(bestprefix[i-1], f[i]); }
         l[i] = (upper_bound(diamonds.begin(), diamonds.end(), item + k) - diamonds.begin()) - i;
     }
 
     int best = 0;
-    for (int i=0; i<n-1; ++i){
-        for (int j=i+1; j<n; ++j){
-            best = max(best, f[i] + l[j]);
-        }
+    for (int j=1; j<n; ++j){
+        best = max(best, l[j] + bestprefix[j-1]);
     }
 
     cout << best << endl;
