@@ -1,5 +1,64 @@
 # Graph problems: paper before code
 
+## Resume checkpoint: December 21, 2026
+
+**Problem:** CSES Building Roads, task 1666.
+**Code:** `usaco-guide-silver/build_road.cpp`.
+**Status:** implementation written with reasoning assistance; not recorded as
+an independent solve. Compilation, test results, and judge acceptance have
+not been verified in this checkpoint. Time spent was not recorded.
+
+- **My initial insight:** choose one city per connected component and connect
+  the representatives with `k - 1` roads.
+- **Reasoning developed with help:** DFS discovers a whole component; an
+  outer scan finds each new component. Visited marks remain permanent.
+- **Recall targets:** explain why returning from recursion does not revisit
+  a node, why traversal costs `O(n + m)`, and why `k - 1` roads is minimal.
+- **Implementation follow-up:** the current DFS is recursive. Resolve the
+  possible call-stack overflow on a 100,000-city chain before calling the
+  solution ready for the full constraints.
+
+### Start here tomorrow: December 22
+
+1. **Recall before rereading (10-15 minutes):** on blank paper, reconstruct
+   the model, DFS contract, outer scan, minimum-road proof, and complexity.
+   Trace a graph with a cycle and an isolated city. Then compare with these
+   notes and identify any step that still needed help.
+2. **Finish and validate Building Roads:** address recursion depth, compile
+   with warnings enabled, and test the sample, one city, no roads, an already
+   connected graph, a cycle plus an isolated city, and a 100,000-city chain.
+   Check that the added roads connect everything and number exactly `k - 1`;
+   a valid answer need not match the sample's exact roads. Submit to CSES
+   and record the actual judge result if available.
+3. **Log before stopping:** record the result, assistance used, actual minutes
+   if measured, remaining confusion, and one concrete next action. An assisted
+   completion is progress, but not evidence of an independent solve.
+4. **Only then continue:** if DFS mechanics are still shaky, trace or implement
+   one tiny traversal from memory. Otherwise return to `docs/plan.md`, using
+   `python3 trainer.py review` and `python3 trainer.py next` for catalog work.
+   Defer new work if this review uses the available study time.
+
+Building Roads is not in `cards.json`, so the trainer cannot log or schedule it.
+Keep its checkpoint here; do not log it under an unrelated card. The trainer
+currently reports zero logged attempts, which does not mean no practice happened.
+For catalog problems, use the logging command documented in `README.md`.
+
+### End-of-session habit
+
+Before closing the editor, update this checkpoint with:
+
+```text
+Date / problem:
+Stage and evidence: paper model / code written / local tests / judge result
+Help used:
+Minutes: measured or estimated; unknown if not recorded
+Remaining gap:
+Next session's first action:
+```
+
+Record only what actually happened. A useful checkpoint makes the next action
+clear; it does not need to reconstruct every minute of the session.
+
 ## When is the paper solution ready?
 
 Start coding when you are translating decisions, not still inventing the
