@@ -4,19 +4,19 @@
 
 using namespace std;
 
-int cnt;
 vector<vector<int>> adj;
 vector<bool> visited;
 
-void dfs(int i){
+int dfs(int i){
     if (!visited[i]){
-        cnt++;
         visited[i] = true;
+        int res = 0;
         for (auto x : adj[i]) {
-            dfs(x);
+            res += dfs(x);
         }
+        return 1+res;
     }else{
-        return;
+        return 0;
     }
 
 }
@@ -54,9 +54,7 @@ int main() {
     int best = 0;
     for (int i=0; i<n; ++i){
         visited.assign(n, false);
-        cnt = 0;
-        dfs(i);
-        best = max(best, cnt);
+        best = max(best, dfs(i));
     }
 
     cout << best << endl;
