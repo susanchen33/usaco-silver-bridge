@@ -1,0 +1,27 @@
+# Day 4: Convention
+
+- **Restatement:** Assign all N cows to at most M buses, each with capacity C, minimizing the maximum time any cow waits. For a group of cows on one bus, leaving when its last cow arrives gives a maximum wait equal to the latest arrival minus the earliest arrival.
+
+- **Tiny example:** With arrivals `[1, 2, 3, 10, 11, 12]`, M = 2, and C = 3, the answer is 2. A wait bound of 1 needs four buses: `[1, 2]`, `[3]`, `[10, 11]`, `[12]`. A bound of 2 needs only two: `[1, 2, 3]`, `[10, 11, 12]`.
+
+- **Brute force and repeated work:** After sorting, try every partition into at most M consecutive groups of size at most C, evaluating the largest group span. Direct partition enumeration can take exponential time. Instead of comparing all assignments, fix a candidate maximum wait W and ask whether any valid assignment exists.
+
+- **Recognition cue:** My logged observation was: "if one ans works, then all the ans larger than this one will work too." A valid assignment for W remains valid for any larger bound, so feasibility is monotone: false values come before true values. Binary search can find the first feasible bound, but monotonicity alone does not prove the checker correct.
+
+- **Feasibility checker in my code:** `dfs(i, cnt, W)` starts with the first i sorted cows assigned using cnt buses. `upper_bound(arrivals.begin(), arrivals.end(), arrivals[i] + W)` finds the first arrival outside the allowed waiting span. Subtracting the current index gives the number of remaining cows within that span. Take the smaller of this count and C, then recurse from the next unassigned cow with one more bus. Despite its name, this function follows one greedy path; it does not branch over assignments.
+
+- **Why consecutive groups and greedy work:** Any valid assignment can be rearranged into consecutive sorted groups without increasing the maximum span: if two groups interleave, exchange a later cow in the earlier-starting group with an earlier cow in the other group; neither group's span increases, and capacities stay unchanged. For the first unassigned cow, greedy takes the longest legal prefix. Any valid consecutive first group ends no later. Extend that first group to the greedy endpoint by removing those additional cows from later groups; those groups only shrink, so their capacities and spans remain valid. Repeat on the remaining suffix. Thus greedy uses the minimum possible number of buses, and its result correctly determines feasibility.
+
+- **Checker invariant and boundaries:** At each recursive call, exactly the prefix `[0, i)` has been assigned to cnt valid buses. The next group contains at most C cows and has span at most W, preserving this invariant. Check `i == N` before `cnt == M`: assigning the final cow with exactly M buses is success. `upper_bound` includes cows arriving exactly at `arrivals[i] + W`. The current cow always fits for W >= 0, so each recursive step advances.
+
+- **Binary-search invariant:** The minimum feasible answer remains in `[low, high]`, and high is feasible. Initially low = 0 and high = `arrivals.back() - arrivals.front()`; the problem's total-capacity guarantee makes high feasible. If mid is infeasible, every value <= mid is infeasible, so set `low = mid + 1`. Otherwise set `high = mid`. The interval shrinks until low == high, which is the minimum feasible answer.
+
+- **Complexity and implementation:** Let D be the arrival span. Sorting takes O(N log N). Each checker call assigns a bus using one O(log N) `upper_bound`, with at most M such steps, giving O(M log N) per candidate and O(N log N + M log N * log(D + 1)) total time. If D = 0, the search loop is skipped. Arrival storage takes O(N) space, and the recursive checker adds O(M) call-stack space. This differs from a linear-scan checker, which takes O(N) per candidate and needs no recursive stack. Deep recursion is an implementation risk for large M. My code uses `long long` for arrival times and search bounds, and `convention.in` / `convention.out` for file I/O.
+
+- **Tests:** Logged as solved in 30 minutes on 2026-12-22, but no actual local or official judge results are recorded here. Suggested cases, not verified results: `[5, 5, 5]`, M = 1, C = 3 -> 0; `[1, 10, 100]`, M = 3, C = 1 -> 0; `[1, 2, 3, 10, 11, 12]`, M = 2, C = 3 -> 2; `[1, 2, 3, 4]`, M = 2, C = 2 -> 1; `[1, 8, 10]`, M = 1, C = 3 -> 9. These cover identical arrivals, capacity one, exact waiting-time equality, full buses, and one bus carrying everyone. Compare tiny random inputs against partition enumeration, and record official results separately.
+
+- **Help used:** The trainer recorded this attempt as `solved`, not assisted. After logging, AI discussion supplied documentation guidance and the explanations in these notes. No further help history is recorded here; the trainer status alone does not establish whether outside help was used during the attempt.
+
+- **Mistakes:** Logged "None." No specific failing input or implementation bug is recorded. Keep any later failing case and explain the violated invariant rather than adding a generic "off by one" note.
+
+- **Transfer question:** If buses had different capacities, the same checker would not work unchanged: it assumes every bus can take C cows, and the order in which different-capacity buses are used could affect feasibility. The waiting-time predicate would still be monotone, but a new feasibility checker and correctness argument would be needed.
