@@ -309,3 +309,85 @@ remembers its place in its neighbor loop and continues with the next neighbor.
 Backtracking restores candidate-specific state when necessary; Building Roads
 keeps discovery state permanently. Decide what a mark means before deciding
 whether to reset it.
+
+## Connecting Two Barns: December 23, 2026
+
+Problem: https://usaco.org/index.php?page=viewproblem2&cpid=1159
+Code: `usaco-guide-silver/connecting_barns_2021dec.cpp`.
+
+### Solution idea and simplification
+
+My initial insight was to find the connected components, then consider both
+a direct connection and an indirect connection through another component.
+The part I overcomplicated was how to organize all the candidate field pairs.
+
+Let `A` contain field 1 and `B` contain field N. Define
+`best_cost(A, B)` as the minimum `(a - b)^2` over fields in those components.
+
+- If `A` and `B` are the same component, the answer is already 0.
+- Otherwise, start with the direct cost `best_cost(A, B)`.
+- For each other component `C`, compare against
+  `best_cost(A, C) + best_cost(C, B)`. The two connections may use different
+  fields in `C`, because those fields are already connected.
+
+**Simplification:** fix and sort one component, then iterate over the fields
+in the other component. For each field `j`, use `lower_bound` in the sorted
+component. Only the element at that position, if it exists, and its
+predecessor, if it exists, can be closest to `j`. Keep the smallest squared
+difference; there is no need to construct or organize every pair.
+
+Sort the endpoint components `A` and `B` once, and use them as the sorted
+side of the searches for every `C`. Pass vectors by const reference to avoid
+repeated copies. Together with component discovery, this takes
+`O(N + M + N log N)` time and `O(N + M)` space.
+
+### DFS: update at the right level
+
+My mistake was appending the component to the shared `components` collection
+inside DFS, after the neighbor loop. That line runs once per recursive call,
+not once per whole component.
+
+DFS should collect the reachable fields and mark them visited. In `main`,
+start with an empty component, run DFS, and then store or classify the
+completed component exactly once:
+
+```cpp
+vector<int> component;
+find_connected(i, component, adj);
+components.push_back(component);
+```
+
+This example assumes DFS accepts `component` by reference. Updating visited
+marks and collecting nodes inside DFS is appropriate; storing the completed
+component belongs after the outer DFS call returns.
+
+### Variable shadowing: global and local are different objects
+
+I accidentally declared local variables with the same names as globals:
+`n` and `one`. DFS or `best_cost` used the globals, while `main` read or
+checked the locals. Matching names do not make them the same variable.
+
+Prefer passing the needed state explicitly. If using a global, assign or
+clear that existing variable rather than redeclaring a local with its name.
+For example, `one.clear()` clears the global, whereas
+`vector<int> one = {};` inside `main` creates a separate local vector.
+Compile with `-Wshadow` to help catch this mistake.
+
+### Overflow happens before assignment
+
+This is not safe when `n` is an `int`:
+
+```cpp
+long long cost = (n - 1) * (n - 1);
+```
+
+The multiplication uses two `int` operands, so it can overflow before the
+result is assigned to `long long`. Promote an operand before multiplying:
+
+```cpp
+long long cost = 1LL * (n - 1) * (n - 1);
+```
+
+Use `long long` consistently for costs, return values, and the final minimum.
+Changing only the destination type, or casting after multiplication, does
+not fix overflow during the calculation.
