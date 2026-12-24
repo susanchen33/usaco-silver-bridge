@@ -391,3 +391,116 @@ long long cost = 1LL * (n - 1) * (n - 1);
 Use `long long` consistently for costs, return values, and the final minimum.
 Changing only the destination type, or casting after multiplication, does
 not fix overflow during the calculation.
+
+## Redistributing Gifts: December 23, 2026
+
+Problem: https://usaco.org/index.php?page=viewproblem2&cpid=1206
+Code: `usaco-guide-silver/redistributing_gifts_2022feb.cpp`.
+Result: working solution reported by me after assisted debugging and
+optimization; not an independent solve.
+
+### Main bridge: turn a candidate gift into a reachability question
+
+My original slow solution considered complete gift assignments using
+backtracking. Assign cows one at a time, trying unused gifts that each cow
+likes at least as much as her own. If all cows receive a gift, the current
+backtracking path represents a valid reassignment. For every cow, compare
+the gift in that completed assignment with `res[cow]` and update it if the
+new gift is more preferred. Undo the assignment and used-gift mark when
+backtracking to try another choice.
+
+Only a complete assignment proves validity; a partial path might leave
+another cow with no acceptable unused gift. Different complete assignments
+can improve different entries of `res`, so the final answers need not form
+one simultaneous reassignment. Enumerating assignments is factorial in the
+worst case, explaining why this approach only worked for small test cases.
+
+The modeling step was moving from **"can I complete an assignment for all
+cows?"** to **"can this candidate gift belong to an acceptable exchange
+cycle?"** A return path proves feasibility without constructing every
+assignment: use that cycle and let all other cows keep their gifts.
+
+My next idea was to check cow `i`'s gifts from most preferred downward
+and take the first valid one. The important missing step was translating
+"valid" into something I could actually check, even with a slow solution.
+
+Build a directed graph: `u -> v` means cow `u` prefers gift `v` to her own
+gift `u`. Stop adding edges when reaching `u` in her wishlist. Keeping her
+own gift is always allowed and does not need an explicit self-edge.
+
+For a candidate gift `j`, the edge `i -> j` already exists. The remaining
+question is: **can I follow acceptable exchanges from `j` back to `i`?**
+This is the DFS target, not merely reaching any dead end or finding any cycle.
+
+```text
+i -> j -> k -> i
+```
+
+Cow `i` takes gift `j`, cow `j` takes gift `k`, and cow `k` takes gift `i`.
+Everyone on the cycle improves; everyone outside it can keep their gift.
+Conversely, every reassignment is a permutation and decomposes into cycles,
+so giving `i` gift `j` requires such a return path.
+
+The answers are individual possibilities, not a single assignment built
+greedily: do not reserve gifts or modify the graph after answering a cow.
+
+**Intermediate graph algorithm (not the original backtracking solution):**
+for each cow `i`, try each better gift `j`
+in preference order and run DFS from `j` with target `i`. Stop at the first
+success; if none works, keep gift `i`. With a fresh visited array for every
+candidate, this is `O(N^2 * (N + M))`, or `O(N^4)` for a dense graph.
+
+**Takeaway:** first make the feasibility test precise. "Try preferred gifts"
+becomes an algorithm only after defining what makes a candidate achievable.
+Then optimize the repeated work.
+
+### Bug: cycles that do not contain the target cow
+
+Without visited marks, searching from `j` can loop forever in a cycle that
+does not involve target cow `i`:
+
+```text
+Target: 1
+2 -> 3 -> 2 -> 3 -> ...
+```
+
+Check `j == i` for success, then skip an already-visited node. Otherwise mark
+it before exploring its outgoing edges. Do not unmark it when returning:
+this is reachability, not enumeration of all possible exchange paths.
+
+### Optimization: reset visited once per cow, not once per gift
+
+All candidate searches for the same cow have the same target `i`. If one
+search returns false, every node it explored cannot reach `i`; later
+candidates can safely skip those nodes. If a search succeeds, stop checking
+gifts for that cow immediately.
+
+```text
+For each cow i:
+    Clear visited.
+    For each gift j preferred over i, in preference order:
+        If DFS(j, target=i) succeeds:
+            Record j and stop.
+    Otherwise keep i.
+```
+
+Keep visited marks between candidates for this cow, but reset them before
+the next cow because the target changes. This reuse relies on failed
+searches fully exploring their reachable unvisited nodes and on stopping
+the candidate loop immediately after success.
+
+Across all candidates for one cow, each node's adjacency list is scanned
+at most once. Total time is `O(N * (N + M))`, or `O(N^3)` in the dense case,
+with `O(N^2)` space for the graph, wishlists, and ranks.
+
+### Other debugging lessons
+
+- I forgot `++j` in the candidate `while` loop. A failed DFS retried the same
+  gift forever, causing termination even on the sample. Make sure every
+  non-breaking loop iteration advances.
+- Resetting visited for every candidate fixed stale state but repeated too
+  much work and led to two judge timeouts. The scope of visited state is
+  part of the algorithm, not just a correctness detail.
+- Checking `adj[cow].empty()` is redundant: it means her own gift is first,
+  so there are already no better candidates to try. It does not fix the
+  repeated-search bottleneck.
