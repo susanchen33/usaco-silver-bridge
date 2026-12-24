@@ -562,3 +562,66 @@ space for the graph, wishlists, and ranks.
 - Checking `adj[cow].empty()` is redundant: it means her own gift is first,
   so there are already no better candidates to try. It does not fix the
   repeated-search bottleneck.
+
+## Moocast Gold: set access and binary-search indices
+
+Code: `usaco-guide-silver/moocast_2016dec_gold.cpp`.
+
+### Accessing a set element by position
+
+`std::set` stores unique elements in comparator order (ascending by default),
+not insertion order. It has no `operator[]` or random-access iterators.
+To access a valid 0-based position, advance an iterator:
+
+```cpp
+#include <iterator>
+#include <set>
+
+std::set<int> values = {25, 100, 400};
+int index = 1;
+auto it = std::next(values.begin(), index);
+int value = *it; // 100
+```
+
+Before using this, ensure `0 <= index < values.size()`. Do not dereference
+`end()` or advance past it. Reaching position `index` costs `O(index)`
+iterator steps; it is not constant-time indexing.
+
+If repeated indexed access is needed, copy the set into a vector once:
+
+```cpp
+std::vector<int> powers(flat_dist.begin(), flat_dist.end());
+```
+
+Include `<vector>`. This preserves the set's sorted, unique values, costs
+`O(K)` time and extra space for `K` elements, and makes `powers[index]`
+an `O(1)` operation.
+
+### My mistake: `mid` was an index, not the candidate power
+
+I binary-searched positions in the sorted candidate distances, but passed
+`mid` directly to DFS as the power threshold:
+
+```cpp
+dfs(cow, mid, dist); // Wrong when mid indexes the candidate list.
+```
+
+For candidates `[25, 100, 400]`, `mid == 1` means the candidate power is
+`100`, not `1`. The feasibility check compares squared distances with a
+candidate power, so it must receive that value:
+
+```cpp
+int mid = low + (high - low) / 2;
+int x = powers[mid];
+dfs(cow, x, dist);
+```
+
+Here, `low`, `high`, and `mid` are all indices. Move the bounds based on
+whether `powers[mid]` connects all cows, and output `powers[low]` when the
+search finishes, not `low`. The candidate list must be nonempty before
+indexing it.
+
+**Takeaway:** distinguish searching a value range from searching a candidate
+array. If the bounds represent actual powers, `mid` is already a power.
+If the bounds represent array positions, translate with `powers[mid]`
+before checking feasibility.
