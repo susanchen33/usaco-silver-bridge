@@ -489,9 +489,67 @@ the next cow because the target changes. This reuse relies on failed
 searches fully exploring their reachable unvisited nodes and on stopping
 the candidate loop immediately after success.
 
-Across all candidates for one cow, each node's adjacency list is scanned
-at most once. Total time is `O(N * (N + M))`, or `O(N^3)` in the dense case,
-with `O(N^2)` space for the graph, wishlists, and ranks.
+For example, consider these edges while the target is cow 1:
+
+```text
+2 -> 4 -> 5
+3 -> 4
+```
+
+Trying gift 2 explores nodes 2, 4, and 5 and fails to reach 1. When trying
+gift 3 next, reaching visited node 4 does not require exploring it again:
+the previous search already established that it cannot reach 1.
+
+During recursion, a visited mark means "already discovered," not
+necessarily "finished and proven unable to reach the target." It prevents
+cycling while the active calls finish exploring their other neighbors.
+After a whole candidate search returns false, all its explored nodes are
+known unable to reach the current target.
+
+**The information is target-specific.** A node that cannot reach cow 1
+might still reach cow 2. Carrying marks into cow 2's searches would wrongly
+skip paths that could now succeed. Keep visited shared across candidates
+for one cow; clear it when starting a different cow.
+
+### Time complexity: count repeated work, not just nested loops
+
+Let `M` be the number of directed edges; it can be `O(N^2)`.
+
+| Part | Time |
+|---|---|
+| Read wishlists and build ranks | `O(N^2)` |
+| Build adjacency lists | `O(N^2)` |
+| Find the best gift for every cow, sharing visited per cow | `O(N * (N + M))`, at most `O(N^3)` |
+| Print answers | `O(N)` |
+
+For one cow, clearing visited costs `O(N)` and scanning candidate gifts
+costs at most `O(N)`. Across all those candidate DFS calls together, each
+node's adjacency list is scanned at most once because visited stays shared.
+The total graph exploration is `O(N + M)` for that cow, not that amount
+for every candidate. Already-visited nodes can still receive calls, but
+those calls return immediately; neighbor checks are counted in the `M`
+edges scanned.
+
+Over all cows, the search costs:
+
+```text
+N cows * O(N + M) = O(N * (N + M)) = O(N^3) in a dense graph.
+```
+
+If `fill` moves inside the candidate loop, the worst case instead becomes:
+
+```text
+N cows * N candidates * O(N + M) per DFS = O(N^4) in a dense graph.
+```
+
+The fills themselves contribute only `O(N^3)`: up to `N^2` calls, each
+clearing `N` entries. The bigger problem is that clearing the marks lets
+each candidate repeat the entire graph exploration. Moving `fill` outside
+the candidate loop changes how much DFS work repeats, not just the number
+of fills.
+
+Overall, the final solution takes `O(N^3)` worst-case time and `O(N^2)`
+space for the graph, wishlists, and ranks.
 
 ### Other debugging lessons
 
